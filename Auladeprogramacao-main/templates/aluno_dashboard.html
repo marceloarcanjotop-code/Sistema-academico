@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Minhas disciplinas{% endblock %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <p class="eyebrow">Aluno</p>
+    <h1>Ola, {{ session.get('usuario_nome') }}</h1>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Disciplina</h2>
+  </div>
+  <div class="student-subjects">
+    {% for item in disciplinas %}
+      <article class="subject-card" data-matricula-id="{{ item.matricula_id }}">
+        <p class="eyebrow">{{ item.professor }}</p>
+        <h3>{{ item.disciplina }}</h3>
+        <div class="grade-box">
+          <span>Nota atual</span>
+          <strong class="grade-value">{{ "%.1f"|format(item.nota)|replace(".", ",") if item.nota is not none else "Sem nota" }}</strong>
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">Voce ainda nao possui disciplinas matriculadas.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function atualizarMinhasNotas() {
+    const response = await fetch("{{ url_for('api_minhas_notas') }}");
+    if (!response.ok) {
+      return;
+    }
+
+    const result = await response.json();
+    if (!result.success) {
+      return;
+    }
+
+    result.notas.forEach((item) => {
+      const card = document.querySelector(`[data-matricula-id="${item.matricula_id}"]`);
+      if (card) {
+        card.querySelector(".grade-value").textContent = item.nota_formatada;
+      }
+    });
+  }
+
+  setInterval(atualizarMinhasNotas, 3000);
+</script>
+{% endblock %}

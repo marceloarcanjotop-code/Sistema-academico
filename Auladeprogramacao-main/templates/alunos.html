@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Alunos{% endblock %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <p class="eyebrow">{{ 'Notas' if session.get('usuario_tipo') == 'professor' else 'Cadastro' }}</p>
+    <h1>Alunos</h1>
+  </div>
+</section>
+
+{% if aluno_selecionado %}
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">Aluno</p>
+        <h2>{{ aluno_selecionado.nome }}</h2>
+      </div>
+      <a class="ghost-link" href="{{ url_for('alunos') }}">Voltar</a>
+    </div>
+
+    <div id="nota-message" class="message success hidden"></div>
+
+    <div class="student-subjects">
+      {% for item in notas_aluno %}
+        <article class="subject-card note-card" data-matricula-id="{{ item.matricula_id }}">
+          <p class="eyebrow">{{ item.professor }}</p>
+          <h3>{{ item.disciplina }}</h3>
+          <div class="grade-box">
+            <span>Nota atual</span>
+            <strong class="grade-value">{{ "%.1f"|format(item.nota)|replace(".", ",") if item.nota is not none else "Sem nota" }}</strong>
+          </div>
+          <button class="ghost edit-note-button" type="button">Editar Nota</button>
+          <form class="note-form hidden" action="{{ url_for('atualizar_nota', matricula_id=item.matricula_id) }}" method="post">
+            <label>Nova nota<input name="nota" type="number" min="0" max="10" step="0.1" value="{{ item.nota if item.nota is not none else '' }}"></label>
+            <div class="row-actions">
+              <button type="submit">Salvar</button>
+              <button class="ghost cancel-note-button" type="button">Cancelar</button>
+            </div>
+          </form>
+        </article>
+      {% else %}
+        <p class="empty">Este aluno ainda nao possui disciplinas matriculadas.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+<section class="{{ 'grid' if session.get('usuario_tipo') == 'secretaria' else '' }}">
+  {% if session.get('usuario_tipo') == 'secretaria' %}
+    <form class="panel form-panel" method="post">
+      <h2>Novo aluno</h2>
+      <label>Nome<input name="nome" required></label>
+      <label>CPF<input name="cpf" required></label>
+      <label>Matricula<input name="matricula" required></label>
+      <label>Curso<input name="curso" required></label>
+      <button type="submit">Cadastrar aluno</button>
+    </form>
+  {% endif %}
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Alunos cadastrados</h2>
+      <form class="search-form" method="get">
+        <input
+          name="pesquisa"
+          placeholder="Pesquisar por nome"
+          value="{{ pesquisa }}"
+        >
+        <button type="submit">Pesquisar</button>
+        {% if pesquisa %}
+          <a class="ghost-link" href="{{ url_for('alunos') }}">Limpar</a>
+        {% endif %}
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Matricula</th>
+            <th>Curso</th>
+            <th>Disciplinas</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for aluno in alunos %}
+            <tr class="clickable-row" data-href="{{ url_for('notas_aluno', aluno_id=aluno.id) }}">
+              <td>{{ aluno.nome }}</td>
+              <td>{{ aluno.cpf }}</td>
+              <td>{{ aluno.matricula }}</td>
+              <td>{{ aluno.curso }}</td>
+              <td>{{ aluno.disciplinas or 'Nenhuma disciplina matriculada.' }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="ghost-link" href="{{ url_for('notas_aluno', aluno_id=aluno.id) }}">Abrir</a>
+                  {% if session.get('usuario_tipo') == 'secretaria' %}
+                    <a class="ghost-link" href="{{ url_for('editar_aluno', aluno_id=aluno.id) }}">Editar</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="empty">Nenhum aluno cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".edit-note-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const card = button.closest(".note-card");
+      card.querySelector(".note-form").classList.remove("hidden");
+      button.classList.add("hidden");
+      card.querySelector("input[name='nota']").focus();
+    });
+  });
+
+  document.querySelectorAll(".cancel-note-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const card = button.closest(".note-card");
+      card.querySelector(".note-form").classList.add("hidden");
+      card.querySelector(".edit-note-button").classList.remove("hidden");
+    });
+  });
+
+  document.querySelectorAll(".note-form").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form)
+      });
+      const result = await response.json();
+      const message = document.getElementById("nota-message");
+
+      if (!result.success) {
+        message.textContent = result.error || "Nao foi possivel salvar a nota.";
+        message.className = "message warning";
+        return;
+      }
+
+      const card = form.closest(".note-card");
+      card.querySelector(".grade-value").textContent = result.nota_formatada;
+      form.querySelector("input[name='nota']").value = result.nota ?? "";
+      form.classList.add("hidden");
+      card.querySelector(".edit-note-button").classList.remove("hidden");
+      message.textContent = result.message;
+      message.className = "message success";
+    });
+  });
+
+  document.querySelectorAll(".clickable-row").forEach((row) => {
+    row.addEventListener("click", (event) => {
+      if (event.target.closest("a, button, input, select, form")) {
+        return;
+      }
+      window.location.href = row.dataset.href;
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Sistema Academico</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="auth-page">
+    <main class="auth-shell">
+      <section class="auth-panel">
+        <div class="auth-header">
+          <p class="eyebrow">Acesso</p>
+          <h1>Sistema Academico</h1>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="messages">
+              {% for category, message in messages %}
+                <p class="message {{ category }}">{{ message }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <div class="role-picker">
+          <a class="{{ 'active' if tipo == 'aluno' else '' }}" href="{{ url_for(modo, tipo='aluno') }}">Aluno</a>
+          <a class="{{ 'active' if tipo == 'professor' else '' }}" href="{{ url_for(modo, tipo='professor') }}">Professor</a>
+          <a class="{{ 'active' if tipo == 'secretaria' else '' }}" href="{{ url_for(modo, tipo='secretaria') }}">Secretaria</a>
+        </div>
+
+        <div class="auth-tabs">
+          <a class="{{ 'active' if modo == 'login' else '' }}" href="{{ url_for('login', tipo=tipo) }}">Entrar</a>
+          <a class="{{ 'active' if modo == 'cadastro' else '' }}" href="{{ url_for('cadastro', tipo=tipo) }}">Cadastrar</a>
+        </div>
+
+        {% if modo == 'login' %}
+          <form method="post" action="{{ url_for('login') }}">
+            <input type="hidden" name="tipo" value="{{ tipo }}">
+            <label>
+              Login
+              <input type="text" name="email" required>
+            </label>
+            <label>
+              Senha
+              <input type="password" name="password" required>
+            </label>
+            <button type="submit">Entrar como {{ tipo }}</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('cadastro') }}">
+            <input type="hidden" name="tipo" value="{{ tipo }}">
+            <label>
+              Nome
+              <input type="text" name="nome" required>
+            </label>
+            <label>
+              Email
+              <input type="email" name="email" required>
+            </label>
+            <label>
+              Senha
+              <input type="password" name="password" required minlength="6">
+            </label>
+            <label>
+              Confirmar senha
+              <input type="password" name="password2" required minlength="6">
+            </label>
+
+            {% if tipo == 'aluno' %}
+              <label>
+                CPF
+                <input type="text" name="cpf" required>
+              </label>
+              <label>
+                Matricula
+                <input type="text" name="matricula" required>
+              </label>
+              <label>
+                Curso
+                <input type="text" name="curso" required>
+              </label>
+            {% elif tipo == 'professor' %}
+              <label>
+                CPF
+                <input type="text" name="cpf" required>
+              </label>
+              <label>
+                Registro
+                <input type="text" name="registro" required>
+              </label>
+              <label>
+                Area
+                <input type="text" name="area" required>
+              </label>
+            {% endif %}
+
+            <button type="submit">Cadastrar como {{ tipo }}</button>
+          </form>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

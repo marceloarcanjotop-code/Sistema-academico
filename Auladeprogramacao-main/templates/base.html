@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Sistema Academico{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('minhas_disciplinas') if session.get('usuario_tipo') == 'aluno' else (url_for('alunos') if session.get('usuario_tipo') == 'professor' else url_for('index')) }}">Sistema Academico</a>
+      <nav>
+        {% if session.get('usuario_tipo') == 'aluno' %}
+          <a href="{{ url_for('minhas_disciplinas') }}">Minhas disciplinas</a>
+        {% elif session.get('usuario_tipo') == 'professor' %}
+          <a href="{{ url_for('alunos') }}">Alunos</a>
+        {% elif session.get('usuario_tipo') == 'secretaria' %}
+          <a href="{{ url_for('alunos') }}">Alunos</a>
+          <a href="{{ url_for('professores') }}">Professores</a>
+          <a href="{{ url_for('disciplinas') }}">Disciplinas</a>
+          <a href="{{ url_for('matriculas') }}">Matriculas</a>
+        {% endif %}
+        {% if session.get('usuario_id') %}
+          <a href="{{ url_for('logout') }}">Sair</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    <main class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="messages">
+            {% for category, message in messages %}
+              <p class="message {{ category }}">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
